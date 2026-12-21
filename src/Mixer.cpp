@@ -68,9 +68,25 @@ template <bool useKnobs> struct MixerWidget : widgets::XTModuleWidget
     }
 };
 
-struct VUWidget : rack::TransparentWidget, style::StyleParticipant
+struct VUWidget : rack::TransparentWidget,
+                  style::StyleParticipant
+#ifdef METAMODULE
+    ,
+                  widgets::HasDrawState // it draws the meters directly
+#endif
 {
     Mixer *module{nullptr};
+
+#ifdef METAMODULE
+    void addDrawState(std::vector<float> &state) override
+    {
+        if (!module)
+            return;
+        // (to finer than a pixel)
+        for (int i = 0; i < 2; ++i)
+            state.push_back(std::round(std::clamp(module->vuLevel[i] / 6.f, 0.f, 1.f) * 256));
+    }
+#endif
     VUWidget() {}
     static VUWidget *create(rack::Vec pos, rack::Vec size, Mixer *module)
     {

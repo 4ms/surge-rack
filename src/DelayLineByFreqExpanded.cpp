@@ -47,9 +47,27 @@ struct DelayLineByFreqExpandedWidget : widgets::XTModuleWidget
     }
 };
 
-struct DelayLineMeterWidget : public rack::Widget, public style::StyleParticipant
+struct DelayLineMeterWidget : public rack::Widget,
+                              public style::StyleParticipant
+#ifdef METAMODULE
+    ,
+                              widgets::HasDrawState // it draws the meters directly
+#endif
 {
     DelayLineByFreqExpanded *module{nullptr};
+
+#ifdef METAMODULE
+    void addDrawState(std::vector<float> &state) override
+    {
+        if (!module)
+            return;
+        auto mp = module->polyChannelCount();
+        state.push_back(mp);
+        // (to finer than a pixel)
+        for (int i = 0; i < mp; ++i)
+            state.push_back(std::round(std::clamp(module->vuLevel[i] * 0.2, 0., 1.) * 256));
+    }
+#endif
 
     void drawInnards(NVGcontext *vg, int layer)
     {

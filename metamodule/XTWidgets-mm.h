@@ -28,7 +28,7 @@ namespace sst::surgext_rack::widgets
 // A graphic display around a knob or slider, which draws the ring (or bars) of its mod depth
 // knob (a ModRingKnob, or a VerticalSliderModulator) for the Mod button that's on (the mod depth
 // knobs are invisible)
-template <typename ModKnob> struct ModArcDisplay : rack::widget::Widget
+template <typename ModKnob> struct ModArcDisplay : CachedGraphicDisplay
 {
     modules::XTModule *module{nullptr};
     std::array<ModKnob *, modules::XTModule::numModButtons> rings{};
@@ -44,7 +44,7 @@ template <typename ModKnob> struct ModArcDisplay : rack::widget::Widget
         box.pos = center.minus(size.div(2));
     }
 
-    void step() override
+    void stepDisplay() override
     {
         if (module)
         {
@@ -53,6 +53,34 @@ template <typename ModKnob> struct ModArcDisplay : rack::widget::Widget
         }
         rack::widget::Widget::step();
     }
+
+    // What draw() draws: the active Mod button, and its depth and the knob's value
+    struct State
+    {
+        int mod{-1};
+        float depth{0}, value{0};
+        bool operator==(const State &) const = default;
+    } state, drawnState;
+
+    bool needsRedraw() override
+    {
+        state = State{};
+        if (module)
+        {
+            auto m = module->activeModButton();
+            if (m >= 0 && rings[m])
+            {
+                state.mod = m;
+                if (auto *pq = rings[m]->getParamQuantity())
+                    state.depth = pq->getValue();
+                if (auto *uq = rings[m]->underlyerParamWidget->getParamQuantity())
+                    state.value = uq->getValue();
+            }
+        }
+        return state != drawnState;
+    }
+
+    void willRedraw() override { drawnState = state; }
 
     // Changing a mod depth (by its knob, or a mapping) turns its Mod button on, so it's shown
     // without having to turn on the Mod button first
@@ -105,7 +133,7 @@ struct ToggleParamButton : ModToggleParamButton
 // The MetaModule draws an LCD as one graphic display: the LCDBackground and the widgets on it.
 // Those stay children of the module widget (params must, for their positions), so this draws
 // them without owning them.
-struct LCDDisplay : public rack::widget::Widget
+struct LCDDisplay : public CachedGraphicDisplay
 {
     std::vector<rack::widget::Widget *> layers;
 
@@ -117,10 +145,59 @@ struct LCDDisplay : public rack::widget::Widget
 
     // The firmware's Widget::step() doesn't step the children, so the module widget doesn't
     // step these (and the plots compute their curves in step())
-    void step() override
+    void stepDisplay() override
     {
         for (auto *w : layers)
             w->step();
+    }
+
+    // As in Rack, the layers draw in BufferedDrawFunctionWidgets, which they set dirty (in
+    // step()) when they change. But the firmware's ParamWidget doesn't send ChangeEvents, so
+    // the LCD params' values are compared too, as are which widgets are visible and what the
+    // widgets that draw directly (HasDrawState) draw.
+    std::vector<float> state, drawnState;
+
+    bool needsRedraw() override
+    {
+        state.clear();
+        bool dirty = false;
+        for (auto *w : layers)
+            addState(w, dirty);
+        return dirty || state != drawnState;
+    }
+
+    void addState(rack::widget::Widget *w, bool &dirty)
+    {
+        state.push_back(w->isVisible());
+        if (!w->isVisible())
+            return;
+
+        if (auto *fb = dynamic_cast<rack::widget::FramebufferWidget *>(w))
+            dirty = dirty || fb->dirty;
+        if (auto *pw = dynamic_cast<rack::app::ParamWidget *>(w))
+            if (auto *pq = pw->getParamQuantity())
+                state.push_back(pq->getValue());
+        if (auto *ds = dynamic_cast<HasDrawState *>(w))
+            ds->addDrawState(state);
+
+        for (auto *c : w->children)
+            addState(c, dirty);
+    }
+
+    void willRedraw() override
+    {
+        drawnState = state;
+        // (Before drawing, so a layer that sets itself dirty while drawing is redrawn)
+        for (auto *w : layers)
+            clearDirty(w);
+    }
+
+    static void clearDirty(rack::widget::Widget *w)
+    {
+        if (auto *fb = dynamic_cast<rack::widget::FramebufferWidget *>(w))
+            fb->dirty = false;
+        for (auto *c : w->children)
+            clearDirty(c);
     }
 
     void draw(const DrawArgs &args) override { drawLayers(args, 0); }

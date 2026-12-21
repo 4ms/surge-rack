@@ -58,6 +58,9 @@ struct XTModuleWidget : public virtual rack::ModuleWidget, style::StyleParticipa
     double lastSnapTime{-100};
     void step() override
     {
+#ifdef METAMODULE
+        widgets::CachedGraphicDisplay::moduleWidgetStepped = true;
+#endif
         // snap every 2 seconds, check every 5 frames
         if (snapNamesEvery == 0)
         {

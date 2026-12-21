@@ -47,6 +47,60 @@ using rack::appGet;
 #include <map>
 #include <vector>
 
+#ifdef METAMODULE
+namespace sst::surgext_rack::widgets
+{
+// A widget the MetaModule draws as a graphic display, which knows whether it needs to be redrawn.
+// Each update, the firmware clears the display's pixel buffer, draws the whole widget into it,
+// and compares the buffer with the screen's. XTModule::draw_graphic_display() skips all that
+// when the widget doesn't need redrawing, as Rack draws a FramebufferWidget only when it's dirty.
+struct CachedGraphicDisplay : rack::widget::Widget
+{
+    // What step() does
+    virtual void stepDisplay() {}
+    // Called after stepDisplay(): whether the widget would draw differently than when last drawn
+    virtual bool needsRedraw() = 0;
+    // Called just before the widget is drawn (after needsRedraw())
+    virtual void willRedraw() {}
+
+    // The pixel buffer is blank (it's new, or was never drawn into)
+    bool redrawRequested{true};
+    // stepDisplay() was already called for this update
+    bool stepped{false};
+    // The first CachedGraphicDisplay stepped, and how many were, for XTModule to find which
+    // display it is
+    static inline CachedGraphicDisplay *firstStepped{nullptr};
+    static inline int numStepped{0};
+    // The module widget was stepped (set by XTModuleWidget::step()). When the module widget is
+    // the display (the simulator assumes it draws), the firmware steps its children after it,
+    // which include CachedGraphicDisplays, so firstStepped isn't the display.
+    static inline bool moduleWidgetStepped{false};
+
+    void step() override
+    {
+        if (!firstStepped)
+            firstStepped = this;
+        numStepped++;
+        if (stepped)
+        {
+            stepped = false;
+            return;
+        }
+        stepDisplay();
+    }
+};
+
+// A widget in a CachedGraphicDisplay that draws directly instead of in a FramebufferWidget (so in
+// Rack it's drawn every frame). It adds the values it draws to the state, so the display is
+// redrawn when they change.
+struct HasDrawState
+{
+    virtual ~HasDrawState() = default;
+    virtual void addDrawState(std::vector<float> &state) = 0;
+};
+} // namespace sst::surgext_rack::widgets
+#endif
+
 namespace sst::surgext_rack::modules
 {
 struct XTModule : public rack::Module, public SurgeStorage::ErrorListener
@@ -56,6 +110,57 @@ struct XTModule : public rack::Module, public SurgeStorage::ErrorListener
     XTModule() : rack::Module() { storage.reset(nullptr); }
 
 #ifdef METAMODULE
+    // The CachedGraphicDisplays, by display id
+    std::map<int, widgets::CachedGraphicDisplay *> cachedDisplays;
+
+    void show_graphic_display(int display_id, std::span<uint32_t> pix_buffer, unsigned width,
+                              lv_obj_t *canvas) override
+    {
+        rack::Module::show_graphic_display(display_id, pix_buffer, width, canvas);
+        // The firmware gives the display a new, blank buffer each time it's shown
+        if (auto it = cachedDisplays.find(display_id); it != cachedDisplays.end())
+            it->second->redrawRequested = true;
+    }
+
+    bool draw_graphic_display(int display_id) override
+    {
+        auto it = cachedDisplays.find(display_id);
+        if (it == cachedDisplays.end())
+        {
+            // The firmware steps the display's widget before drawing it, so this finds out
+            // whether it's a CachedGraphicDisplay. (A CachedGraphicDisplay doesn't step others,
+            // so if more were stepped, the display is the module widget, stepping its children.)
+            // It is still redrawRequested, so its next draw sets what needsRedraw() compares with.
+            widgets::CachedGraphicDisplay::firstStepped = nullptr;
+            widgets::CachedGraphicDisplay::numStepped = 0;
+            widgets::CachedGraphicDisplay::moduleWidgetStepped = false;
+            auto res = rack::Module::draw_graphic_display(display_id);
+            if (auto *d = widgets::CachedGraphicDisplay::firstStepped;
+                d && widgets::CachedGraphicDisplay::numStepped == 1 &&
+                !widgets::CachedGraphicDisplay::moduleWidgetStepped)
+                cachedDisplays[display_id] = d;
+            widgets::CachedGraphicDisplay::firstStepped = nullptr;
+            return res;
+        }
+
+        auto *d = it->second;
+        // (The firmware neither steps nor draws a hidden display)
+        if (!d->isVisible())
+            return false;
+
+        d->stepDisplay();
+        if (!d->needsRedraw() && !d->redrawRequested)
+            return false;
+
+        d->willRedraw();
+        d->stepped = true; // so the firmware's step() of it doesn't step it again
+        auto res = rack::Module::draw_graphic_display(display_id);
+        d->stepped = false;
+        if (res)
+            d->redrawRequested = false;
+        return res;
+    }
+
     // MetaModule only has controls for params, so the Mod 1-4 buttons (which show a modulator's
     // depths around the knobs) are params, after the module's own
     static constexpr int numModButtons{4};
