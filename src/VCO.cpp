@@ -473,6 +473,9 @@ struct OSCPlotWidget : public rack::widget::TransparentWidget, style::StyleParti
         {
             storage = module->storage.get();
             oscdata = &(storage->getPatch().scene[0].osc[1]); // this is tne no-mod storage
+            // Otherwise this only picks up the style setting once the style changes
+            module->animateDisplayFromMod =
+                style::XTStyle::getShowModulationAnimationOnDisplay();
         }
         bdw = new widgets::BufferedDrawFunctionWidget(rack::Vec(0, 0), box.size,
                                                       [this](auto *vg) { drawPlotBackground(vg); });

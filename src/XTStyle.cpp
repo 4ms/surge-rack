@@ -23,6 +23,13 @@
 #include "window/Svg.hpp"
 namespace sst::surgext_rack::style
 {
+#ifdef METAMODULE
+// Animating the displays with modulation redraws them on every GUI frame, which is costly on
+// MetaModule, so it starts off there.
+static constexpr bool defaultShowModulationAnimationOnDisplay{false};
+#else
+static constexpr bool defaultShowModulationAnimationOnDisplay{true};
+#endif
 
 void XTStyle::initialize()
 {
@@ -54,7 +61,7 @@ void XTStyle::initialize()
         setGlobalControlValueColor(ORANGE);
         setControlValueColorDistinct(false);
         setShowKnobValuesAtRest(true);
-        setShowModulationAnimationOnDisplay(true);
+        setShowModulationAnimationOnDisplay(defaultShowModulationAnimationOnDisplay);
         setShowModulationAnimationOnKnobs(true);
         setGlobalPowerButtonColor(GREEN);
     }
@@ -150,7 +157,8 @@ void XTStyle::initialize()
         handleBool("controlValueColorDistinct", setControlValueColorDistinct, false);
         handleBool("showKnobValuesAtRest", setShowKnobValuesAtRest, true);
         handleBool("showModulationAnimationOnKnobs", setShowModulationAnimationOnKnobs, true);
-        handleBool("showModulationAnimationOnDisplay", setShowModulationAnimationOnDisplay, true);
+        handleBool("showModulationAnimationOnDisplay", setShowModulationAnimationOnDisplay,
+                   defaultShowModulationAnimationOnDisplay);
         handleBool("showShadows", setShowShadows, true);
         handleBool("waveshaperShowsBothCurves", setWaveshaperShowsBothCurves, false);
 
@@ -166,7 +174,7 @@ static XTStyle::LightColor defaultGlobalPowerButtonColor{XTStyle::GREEN};
 static bool controlValueColorDistinct{false};
 static bool showKnobValuesAtRest{true};
 static bool showModulationAnimationOnKnobs{true};
-static bool showModulationAnimationOnDisplay{true};
+static bool showModulationAnimationOnDisplay{defaultShowModulationAnimationOnDisplay};
 static bool showShadows{true};
 static bool waveshaperShowsBothCurves{false};
 
