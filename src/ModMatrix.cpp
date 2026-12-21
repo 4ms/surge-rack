@@ -90,7 +90,7 @@ struct MatrixDisplay : rack::Widget, style::StyleParticipant
                 if (i == 0)
                 {
                     auto c = module->outputs[M::OUTPUT_0 + j].isConnected();
-                    dirty = dirty || (c == connectedOut[j]);
+                    dirty = dirty || (c != connectedOut[j]);
                     connectedOut[j] = c;
                 }
                 auto tp = M::modulatorIndexFor(j + M::TARGET0, i);
