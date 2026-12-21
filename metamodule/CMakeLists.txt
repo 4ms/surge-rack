@@ -10,6 +10,10 @@ else()
 	message("METAMODULE_SDK_DIR set to default: ${METAMODULE_SDK_DIR}")
 endif()
 
+# Make the path absolute: a relative path would be resolved against each subproject's own
+# source dir (e.g. surge/src for SURGE_SIMDE_PATH) instead of this one.
+get_filename_component(METAMODULE_SDK_DIR "${METAMODULE_SDK_DIR}" ABSOLUTE BASE_DIR "${CMAKE_CURRENT_LIST_DIR}")
+
 include(${METAMODULE_SDK_DIR}/plugin.cmake)
 
 project(SurgeXTMetaModulePlugin
