@@ -130,7 +130,8 @@ struct ToggleParamButton : ModToggleParamButton
 {
 };
 
-// The MetaModule draws an LCD as one graphic display: the LCDBackground and the widgets on it.
+// The MetaModule draws an LCD as one graphic display (or two, see addLCDDisplays()): the
+// LCDBackground and the widgets on it.
 // Those stay children of the module widget (params must, for their positions), so this draws
 // them without owning them.
 struct LCDDisplay : public CachedGraphicDisplay

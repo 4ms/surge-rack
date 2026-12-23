@@ -21,6 +21,7 @@
 
 #include "rack.hpp"
 #include "XTStyle.h"
+#include <algorithm>
 #include <array>
 #include "XTWidgets.h"
 
@@ -147,8 +148,12 @@ struct XTModuleWidget : public virtual rack::ModuleWidget, style::StyleParticipa
 
     // Adds a graphic display for each LCDBackground, which draws it and the widgets centered on
     // it (preset selector, plots, LCD params). Call it after adding all the children.
-    void addLCDDisplays()
+    // If vcoSplitY > 0, the LCD of the VCO panel is two displays: the one below that y position
+    // (in px), then the one above it.
+    void addLCDDisplays(float vcoSplitY = 0)
     {
+        std::vector<widgets::LCDDisplay *> lcds;
+
         // In Rack, the LCD background of the VCO panel (used by the VCOs, VCF and Waveshaper) is
         // in the panel SVG. This is its rect there, in px.
         bool hasVCOPanel = false;
@@ -159,21 +164,49 @@ struct XTModuleWidget : public virtual rack::ModuleWidget, style::StyleParticipa
         {
             auto svgToPx = rack::app::RACK_GRID_WIDTH * layout::LayoutConstants::numberOfScrews / 172.8f;
             auto x = 12.08506f * svgToPx;
-            addChild(widgets::LCDBackground::createAtYPosition(
-                25.408199f * svgToPx, 106.22314f * svgToPx, layout::LayoutConstants::numberOfScrews,
-                widgets::LCDBackground::posx - x));
+            auto createBackground = [&]() {
+                return widgets::LCDBackground::createAtYPosition(
+                    25.408199f * svgToPx, 106.22314f * svgToPx,
+                    layout::LayoutConstants::numberOfScrews, widgets::LCDBackground::posx - x);
+            };
+
+            if (vcoSplitY > 0)
+            {
+                // Each display draws its part of its own full-size background, so together they
+                // look like one LCD
+                auto *lower = new widgets::LCDDisplay(createBackground());
+                auto *upper = new widgets::LCDDisplay(createBackground());
+                auto bottom = lower->box.getBottom();
+                lower->box.pos.y = vcoSplitY;
+                lower->box.size.y = bottom - vcoSplitY;
+                upper->box.size.y = vcoSplitY - upper->box.pos.y;
+                for (auto *lcd : {lower, upper})
+                {
+                    rack::widget::Widget::addChild(lcd->layers.front());
+                    lcds.push_back(lcd);
+                }
+            }
+            else
+            {
+                addChild(createBackground());
+            }
         }
 
-        std::vector<widgets::LCDDisplay *> lcds;
         for (auto *c : children)
             if (auto *bg = dynamic_cast<widgets::LCDBackground *>(c))
-                lcds.push_back(new widgets::LCDDisplay(bg));
+                if (std::none_of(lcds.begin(), lcds.end(),
+                                 [bg](auto *lcd) { return lcd->layers.front() == bg; }))
+                    lcds.push_back(new widgets::LCDDisplay(bg));
 
         for (auto *c : children)
         {
+            // (Each is already the first layer of its display)
+            if (dynamic_cast<widgets::LCDBackground *>(c))
+                continue;
+
             for (auto *lcd : lcds)
             {
-                if (c != lcd->layers.front() && lcd->box.contains(c->box.getCenter()))
+                if (lcd->box.contains(c->box.getCenter()))
                 {
                     lcd->layers.push_back(c);
                     break;
