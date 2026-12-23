@@ -1447,7 +1447,11 @@ VCOWidget<oscType>::VCOWidget(VCOWidget<oscType>::M *module) : XTModuleWidget()
     }
 
 #ifdef METAMODULE
-    addLCDDisplays();
+    // Put the wavetable selector in its own display, so the plot can be shown full-screen without
+    // it. The split is in the middle of the 0.5mm between them. That's also close enough to the
+    // plot's top-left corner (within 1mm) for the plot, when chosen in VCV Rack as the Idle
+    // Display, to be found by its position.
+    addLCDDisplays(VCOConfig<oscType>::requiresWavetables() ? plotStartY - rack::mm2px(0.25) : 0);
 #endif
 
     resetStyleCouplingToModule();

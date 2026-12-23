@@ -868,7 +868,9 @@ VCFWidget::VCFWidget(VCFWidget::M *module) : XTModuleWidget()
     engine_t::createInputOutputPorts(this, M::INPUT_L, M::INPUT_R, M::OUTPUT_L, M::OUTPUT_R);
 
 #ifdef METAMODULE
-    addLCDDisplays();
+    // Put the filter model selector in its own display, so the plot can be shown full-screen
+    // without it. The split is in the middle of the 0.5mm between them (see VCOWidget).
+    addLCDDisplays(plotStartY - rack::mm2px(0.25));
 #endif
 
     resetStyleCouplingToModule();

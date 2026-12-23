@@ -9,11 +9,11 @@ elements with the simulator's --dump-elements, then sets the module's entry in p
     moves in MOD_MOVES), then the "Mod N In" jack
   - "names": the names in GROUPS, "X" for each "ModN to X" param, "Mod N In" for each modulation input jack,
     "X Mod Display" for the display behind the X knob (which draws its mod depth arcs),
-    "LCD Display" for the one other display, shorter names for some long jack names, and the
+    "LCD Display" for the one other display (or the names in LCD_NAMES), shorter names for some long jack names, and the
     names in NAMES (which a knob's mod params and mod display also take)
   - "order": the panel's knobs and sliders, then its switches, then the params on the LCD,
     each in reading order, then the groups, then the jacks in reading order, then the
-    LCD Display, with the moves in MOVES. Everything else follows, in the module's own order.
+    LCD displays, with the moves in MOVES. Everything else follows, in the module's own order.
 Elements are given by name, or by index ("param:N", "in:N", "out:N") if another element
 has the same name. Other entries in plugin-mm.json are kept.
 """
@@ -71,6 +71,14 @@ NAMES = {
     'SurgeXTFXResonator': {
         'param:10': 'Output Gain',
     },
+}
+
+# Names for the LCD displays of modules with more than one, by module slug, in the order of their ids
+LCD_NAMES = {
+    'SurgeXTOSCWavetable': ['Plot Display', 'Wavetable Name Display'],
+    'SurgeXTOSCWindow': ['Plot Display', 'Wavetable Name Display'],
+    'SurgeXTVCF': ['Plot Display', 'Filter Model Display'],
+    'SurgeXTWaveshaper': ['Plot Display', 'Waveshaper Type Display'],
 }
 
 # Elements to move in the order, by module slug: (element, the element or group it goes after),
@@ -226,6 +234,9 @@ def layout(slug, elements):
     mod_params = {}
     names = {}
     lcds = [el for el in elements if el.kind == DISPLAY and mod_target(el) is None]
+    lcd_names = LCD_NAMES.get(slug, ['LCD Display'] if len(lcds) == 1 else [])
+    if lcd_names and len(lcd_names) != len(lcds):
+        sys.exit(f'{slug}: LCD_NAMES has {len(lcd_names)} names for {len(lcds)} displays')
     for el in elements:
         m = MOD_PARAM.match(el.name)
         show = SHOW_MOD.match(el.name)
@@ -236,8 +247,8 @@ def layout(slug, elements):
             shows[f'Mod {show.group(1)}'] = el
         elif el.kind == DISPLAY and (target := mod_target(el)):
             names[ref(el)] = f'{target} Mod Display'
-        elif el.kind == DISPLAY and len(lcds) == 1:
-            names[ref(el)] = 'LCD Display'
+        elif el in lcds and lcd_names:
+            names[ref(el)] = lcd_names[lcds.index(el)]
         else:
             for pattern, short in SHORT_NAMES:
                 if pattern.match(el.name):
@@ -274,7 +285,7 @@ def layout(slug, elements):
     order += list(more_groups) + sorted(groups.keys() - more_groups.keys())
     jacks = [el for el in elements if el.kind in JACKS and ref(el) not in grouped]
     order += [ref(el) for el in reading_order(jacks)]
-    order += [ref(el) for el in lcds if len(lcds) == 1]
+    order += [ref(el) for el in lcds if lcd_names]
 
     if unknown := {after for _, after in moves if ':' not in after} - groups.keys():
         sys.exit(f'{slug}: MOVES has groups it doesn\'t have: {", ".join(sorted(unknown))}')

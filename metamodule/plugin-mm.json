@@ -159,13 +159,14 @@
                 "Display 4": "Unison Detune Mod Display",
                 "Display 5": "Skew Vertical Mod Display",
                 "Display 6": "Skew Horizontal Mod Display",
-                "Display 7": "LCD Display",
+                "Display 7": "Plot Display",
+                "Display 8": "Wavetable Name Display",
                 "Modulation Signal 1 In": "Mod 1 In",
                 "Modulation Signal 2 In": "Mod 2 In",
                 "Modulation Signal 3 In": "Mod 3 In",
                 "Modulation Signal 4 In": "Mod 4 In"
             },
-            "order": ["Pitch (v/oct)", "Morph", "Saturate", "Formant", "Unison Detune", "Skew Vertical", "Skew Horizontal", "Extend Unison", "Octave Shift", "Unison Voices", "Mod 1", "Mod 2", "Mod 3", "Mod 4", "V/Oct In", "Reset/Retrigger In", "Left (or Mono merged) Out", "Right Out", "Display 7"]
+            "order": ["Pitch (v/oct)", "Morph", "Saturate", "Formant", "Unison Detune", "Skew Vertical", "Skew Horizontal", "Extend Unison", "Octave Shift", "Unison Voices", "Mod 1", "Mod 2", "Mod 3", "Mod 4", "V/Oct In", "Reset/Retrigger In", "Left (or Mono merged) Out", "Right Out", "Display 7", "Display 8"]
         },
         {
             "slug": "SurgeXTOSCWindow",
@@ -208,13 +209,14 @@
                 "Display 3": "Unison Detune Mod Display",
                 "Display 4": "Low Cut Mod Display",
                 "Display 5": "High Cut Mod Display",
-                "Display 6": "LCD Display",
+                "Display 6": "Plot Display",
+                "Display 7": "Wavetable Name Display",
                 "Modulation Signal 1 In": "Mod 1 In",
                 "Modulation Signal 2 In": "Mod 2 In",
                 "Modulation Signal 3 In": "Mod 3 In",
                 "Modulation Signal 4 In": "Mod 4 In"
             },
-            "order": ["Pitch (v/oct)", "Morph", "Formant", "Unison Detune", "Low Cut", "High Cut", "Extend Unison", "Enable Low Cut", "Enable High Cut", "Octave Shift", "Unison Voices", "Window", "Mod 1", "Mod 2", "Mod 3", "Mod 4", "V/Oct In", "Reset/Retrigger In", "Left (or Mono merged) Out", "Right Out", "Display 6"]
+            "order": ["Pitch (v/oct)", "Morph", "Formant", "Unison Detune", "Low Cut", "High Cut", "Extend Unison", "Enable Low Cut", "Enable High Cut", "Octave Shift", "Unison Voices", "Window", "Mod 1", "Mod 2", "Mod 3", "Mod 4", "V/Oct In", "Reset/Retrigger In", "Left (or Mono merged) Out", "Right Out", "Display 6", "Display 7"]
         },
         {
             "slug": "SurgeXTOSCSine",
@@ -1875,13 +1877,14 @@
                 "Display 2": "Mix Mod Display",
                 "Display 3": "Pre-Filter Gain Mod Display",
                 "Display 4": "Gain Mod Display",
-                "Display 5": "LCD Display",
+                "Display 5": "Plot Display",
+                "Display 6": "Filter Model Display",
                 "Modulation Signal 1 In": "Mod 1 In",
                 "Modulation Signal 2 In": "Mod 2 In",
                 "Modulation Signal 3 In": "Mod 3 In",
                 "Modulation Signal 4 In": "Mod 4 In"
             },
-            "order": ["Resonance", "Mix", "Frequency", "Pre-Filter Gain", "Gain", "Filter Model", "Filter Subtype", "Mod 1", "Mod 2", "Mod 3", "Mod 4", "Left In", "Right In", "Left Out", "Right Out", "Display 5"]
+            "order": ["Resonance", "Mix", "Frequency", "Pre-Filter Gain", "Gain", "Filter Model", "Filter Subtype", "Mod 1", "Mod 2", "Mod 3", "Mod 4", "Left In", "Right In", "Left Out", "Right Out", "Display 5", "Display 6"]
         },
         {
             "slug": "SurgeXTWaveshaper",
@@ -1918,13 +1921,14 @@
                 "Display 2": "Gain Mod Display",
                 "Display 3": "Low Cut Mod Display",
                 "Display 4": "High Cut Mod Display",
-                "Display 5": "LCD Display",
+                "Display 5": "Plot Display",
+                "Display 6": "Waveshaper Type Display",
                 "Modulation Signal 1 In": "Mod 1 In",
                 "Modulation Signal 2 In": "Mod 2 In",
                 "Modulation Signal 3 In": "Mod 3 In",
                 "Modulation Signal 4 In": "Mod 4 In"
             },
-            "order": ["Bias", "Gain", "Drive", "Low Cut", "High Cut", "Enable Low Cut", "Enable High Cut", "Mod 1", "Mod 2", "Mod 3", "Mod 4", "Left In", "Right In", "Left Out", "Right Out", "Display 5"]
+            "order": ["Bias", "Gain", "Drive", "Low Cut", "High Cut", "Enable Low Cut", "Enable High Cut", "Mod 1", "Mod 2", "Mod 3", "Mod 4", "Left In", "Right In", "Left Out", "Right Out", "Display 5", "Display 6"]
         },
         {
             "slug": "SurgeXTLFO",
